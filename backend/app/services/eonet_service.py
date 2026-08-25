@@ -2,62 +2,54 @@ import requests
 
 EONET_URL = "https://eonet.gsfc.nasa.gov/api/v3/events"
 
-# India's approximate bounding box
-INDIA = {
-    "min_lat": 0,
-    "max_lat": 40,
-    "min_lon": 60,
-    "max_lon": 105,
-}
 
+def fetch_natural_events(limit: int = 20):
+    params = {
+        "status": "open",
+        "limit": limit,
+    }
 
-class EONETService:
+    response = requests.get(
+        EONET_URL,
+        params=params,
+        timeout=10
+    )
 
-    @staticmethod
-    def fetch_events():
-        try:
-            response = requests.get(EONET_URL, timeout=10)
-            response.raise_for_status()
+    response.raise_for_status()
 
-            data = response.json()
+    data = response.json()
 
-            incidents = []
+    events = []
 
-            for event in data.get("events", []):
+    for event in data.get("events", []):
+        categories = event.get("categories", [])
+        geometry = event.get("geometry", [])
 
-                geometry = event.get("geometry", [])
+        latest_geometry = geometry[-1] if geometry else {}
 
-                if not geometry:
-                    continue
+        coordinates = latest_geometry.get("coordinates")
 
-                latest = geometry[-1]
+        events.append({
+            "id": event.get("id"),
+            "title": event.get("title"),
+            "description": event.get("description"),
+            "category": (
+                categories[0].get("title")
+                if categories
+                else None
+            ),
+            "date": latest_geometry.get("date"),
+            "longitude": (
+                coordinates[0]
+                if isinstance(coordinates, list) and len(coordinates) >= 2
+                else None
+            ),
+            "latitude": (
+                coordinates[1]
+                if isinstance(coordinates, list) and len(coordinates) >= 2
+                else None
+            ),
+            "source": "NASA EONET",
+        })
 
-                coordinates = latest.get("coordinates", [])
-
-                if len(coordinates) != 2:
-                    continue
-
-                ...
-
-                lat = coordinates[1]
-                lon = coordinates[0]
-
-                if not (
-                INDIA["min_lat"] <= lat <= INDIA["max_lat"]
-                and INDIA["min_lon"] <= lon <= INDIA["max_lon"]
-                 ):
-                    continue
-
-                incidents.append({
-                    "title": event.get("title"),
-                    "category": event.get("categories", [{}])[0].get("title"),
-                    "latitude": coordinates[1],
-                    "longitude": coordinates[0],
-                    "date": latest.get("date"),
-                })
-
-            return incidents
-
-        except Exception as e:
-            print("NASA API Error:", e)
-            return []
+    return events

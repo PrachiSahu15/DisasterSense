@@ -1,62 +1,44 @@
 import requests
 
-USGS_URL = (
-    "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_month.geojson"
-)
+USGS_URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 
-INDIA_REGION = {
-    "min_lat": 5,
-    "max_lat": 38,
-    "min_lon": 67,
-    "max_lon": 98,
-}
 
-class USGSService:
+def fetch_earthquakes(limit: int = 20):
+    params = {
+        "format": "geojson",
+        "orderby": "time",
+        "limit": limit,
+    }
 
-    @staticmethod
-    def fetch_earthquakes():
-     try:
-        response = requests.get(USGS_URL, timeout=10)
-        response.raise_for_status()
+    response = requests.get(
+        USGS_URL,
+        params=params,
+        timeout=10
+    )
 
-        data = response.json()
+    response.raise_for_status()
 
-        earthquakes = []
+    data = response.json()
 
-        for feature in data.get("features", []):
+    earthquakes = []
 
-            props = feature.get("properties", {})
-            geometry = feature.get("geometry", {})
+    for feature in data.get("features", []):
+        properties = feature.get("properties", {})
+        geometry = feature.get("geometry", {})
 
-            coords = geometry.get("coordinates", [])
+        coordinates = geometry.get("coordinates", [None, None, None])
 
-            if len(coords) < 2:
-                continue
+        earthquakes.append({
+            "id": feature.get("id"),
+            "title": properties.get("title"),
+            "magnitude": properties.get("mag"),
+            "place": properties.get("place"),
+            "time": properties.get("time"),
+            "url": properties.get("url"),
+            "longitude": coordinates[0],
+            "latitude": coordinates[1],
+            "depth": coordinates[2],
+            "source": "USGS",
+        })
 
-            # Extract coordinates
-            lon = coords[0]
-            lat = coords[1]
-
-            # Keep only India and nearby countries
-            if not (
-                INDIA_REGION["min_lat"] <= lat <= INDIA_REGION["max_lat"]
-                and INDIA_REGION["min_lon"] <= lon <= INDIA_REGION["max_lon"]
-            ):
-                continue
-
-            earthquakes.append(
-                {
-                    "title": props.get("title"),
-                    "magnitude": props.get("mag"),
-                    "latitude": lat,
-                    "longitude": lon,
-                    "depth": coords[2] if len(coords) > 2 else None,
-                    "time": props.get("time"),
-                }
-            )
-
-        return earthquakes
-
-     except Exception as e:
-        print("USGS Error:", e)
-        return []
+    return earthquakes

@@ -5,7 +5,9 @@ from app.database.base import Base
 from app.models.user import User
 from app.models.incident import Incident
 from app.models.resource import Resource
+from app.models.disaster_feed import DisasterFeed
 from app.models.alert_preferences import AlertPreference
+from app.models.disaster_feed import DisasterFeed
 from app.api import dashboard
 from app.api import users, auth, incidents
 from app.api import ai
@@ -15,6 +17,10 @@ from app.api import resources
 from app.api import news
 from app.api import weather
 from app.api import alerts
+from app.api.intelligence import router as intelligence_router
+from app.services.usgs_service import fetch_earthquakes
+from app.services.news_service import fetch_disaster_news
+from fastapi import APIRouter, HTTPException
 
 
 app = FastAPI(title="DisasterSense")
@@ -39,6 +45,7 @@ app.include_router(resources.router)
 app.include_router(news.router)
 app.include_router(weather.router)
 app.include_router(alerts.router)
+app.include_router(intelligence_router)
 # engine.echo = True
 
 print("Tables:", Base.metadata.tables.keys())

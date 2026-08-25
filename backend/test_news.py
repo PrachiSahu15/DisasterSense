@@ -1,12 +1,5 @@
-from app.services.news_service import NewsService
+from app.services.news_service import fetch_disaster_news
 
-articles = NewsService.fetch_news()
+news = fetch_disaster_news()
 
-print(f"Found {len(articles)} news articles\n")
-
-for article in articles[:5]:
-    print("-" * 80)
-    print("Title:", article["title"])
-    print("Source:", article["source"]["name"])
-    print("Published:", article["publishedAt"])
-    print("URL:", article["url"])
+print(news)

@@ -1,61 +1,62 @@
-from pathlib import Path
-from dotenv import load_dotenv
-from newsapi import NewsApiClient
 import os
+import requests
+from dotenv import load_dotenv
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-load_dotenv(BASE_DIR / ".env")
+load_dotenv()
 
-API_KEY = os.getenv("NEWS_API_KEY")
+NEWS_API_KEY = os.getenv("NEWS_API_KEY")
 
-print("ENV FILE:", BASE_DIR / ".env")
-print("API KEY LOADED:", API_KEY is not None)
+BASE_URL = "https://newsapi.org/v2/everything"
 
-newsapi = NewsApiClient(api_key=API_KEY)
+DISASTER_KEYWORDS = (
+    "earthquake OR flood OR wildfire OR cyclone "
+    "OR landslide OR tsunami OR disaster OR fire"
+)
 
 
 class NewsService:
 
-    @staticmethod
-    def fetch_news():
+    def __init__(self):
+        self.api_key = NEWS_API_KEY
+        self.base_url = BASE_URL
 
-        try:
-            articles = newsapi.get_everything(
-                q=(
-                    '(earthquake OR flood OR cyclone OR landslide OR wildfire OR fire OR '
-                    '"road accident" OR explosion OR collapse OR tsunami) AND India'
-                ),
-                language="en",
-                sort_by="publishedAt",
-                page_size=50,
-            )
+    def fetch_news(self):
+        if not self.api_key:
+            raise ValueError("NEWS_API_KEY is not configured in .env")
 
-            keywords = [
-                "earthquake",
-                "flood",
-                "cyclone",
-                "landslide",
-                "wildfire",
-                "fire",
-                "accident",
-                "collapse",
-                "explosion",
-                "tsunami",
-            ]
+        params = {
+            "q": DISASTER_KEYWORDS,
+            "language": "en",
+            "sortBy": "publishedAt",
+            "pageSize": 20,
+            "apiKey": self.api_key,
+        }
 
-            filtered = []
+        response = requests.get(
+            self.base_url,
+            params=params,
+            timeout=10
+        )
 
-            for article in articles["articles"]:
-                text = (
-                    (article.get("title") or "") + " " +
-                    (article.get("description") or "")
-                ).lower()
+        response.raise_for_status()
 
-                if any(word in text for word in keywords):
-                    filtered.append(article)
+        data = response.json()
 
-            return filtered
+        articles = []
 
-        except Exception as e:
-            print("News API Error:", e)
-            return []
+        for article in data.get("articles", []):
+            articles.append({
+                "title": article.get("title"),
+                "description": article.get("description"),
+                "url": article.get("url"),
+                "image": article.get("urlToImage"),
+                "source": article.get("source", {}).get("name"),
+                "published_at": article.get("publishedAt"),
+            })
+
+        return articles
+
+
+def fetch_disaster_news():
+    service = NewsService()
+    return service.fetch_news()

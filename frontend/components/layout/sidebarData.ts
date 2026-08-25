@@ -7,6 +7,8 @@ import {
   Bell,
   FileText,
   Settings,
+  Activity,
+  Radio,
 } from "lucide-react";
 
 export const sidebarItems = [
@@ -29,6 +31,16 @@ export const sidebarItems = [
     title: "AI Analysis",
     href: "/ai-analysis",
     icon: Brain,
+  },
+    {
+    title: "Disaster Intelligence",
+    href: "/intelligence",
+    icon: Radio,
+  },
+  {
+    title: "Early Detection",
+    href: "/early-detection",
+    icon: Activity,
   },
   {
     title: "Resources",
