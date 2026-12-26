@@ -18,3 +18,5 @@ frontend/.next/
 .idea/
 .DS_Store
 Thumbs.db
+# Allow safe environment templates
+!backend/.env.example
